@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clever | Log in</title>
+    <link rel="icon" type="image/x-icon" href="https://assets.clever.com/launchpad/c64d85202/favicon.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            color: #d4d4d4;
+            font-family: 'Inter', -apple-system, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #bootScreen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+
+        #bootScreen.done {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        #blackholeCanvas {
+            width: 220px;
+            height: 220px;
+        }
+
+        .boot-text {
+            margin-top: 32px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: #333;
+            text-transform: uppercase;
+            overflow: hidden;
+        }
+
+        .boot-text span {
+            display: inline-block;
+            opacity: 0;
+            animation: bootFadeIn 0.4s forwards;
+        }
+
+        .boot-status {
+            margin-top: 14px;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #1a1a1a;
+            min-height: 16px;
+            transition: color 0.3s;
+        }
+
+        .boot-status.active {
+            color: #444;
+        }
+
+        .boot-bar-wrap {
+            margin-top: 20px;
+            width: 180px;
+            height: 1px;
+            background: #111;
+            overflow: hidden;
+            border-radius: 1px;
+        }
+
+        .boot-bar {
+            height: 100%;
+            width: 0%;
+            background: #fff;
+            transition: width 0.3s ease;
+        }
+
+        @keyframes bootFadeIn {
+            to { opacity: 1; }
+        }
+
+        #bgCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.2s ease;
+        }
+
+        #bgCanvas.visible {
+            opacity: 1;
+        }
+
+        #app {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.6s ease 0.3s;
+        }
+
+        #app.visible {
+            opacity: 1;
+        }
+
+        #homePage {
+            position: absolute;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            z-index: 10;
+        }
+
+        .title {
+            font-family: 'Space Mono', monospace;
+            font-size: 58px;
+            font-weight: 700;
+            letter-spacing: 14px;
+            color: #fff;
+            user-select: none;
+            text-indent: 14px;
+            position: relative;
+        }
+
+        .title::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .subtitle {
+            font-size: 10px;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.12);
+            font-weight: 300;
+            margin-top: -4px;
+        }
+
+        .search-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 480px;
+            max-width: 90vw;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+            margin-top: 10px;
+        }
+
+        .search-wrap:focus-within {
+            border-color: rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.02);
+        }
+
+        .search-icon {
+            flex-shrink: 0;
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .search-field {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #e0e0e0;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+
+        .search-field::placeholder {
+            color: rgba(255, 255, 255, 0.15);
+        }
+
+        .links {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .link-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 10px 18px;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.25);
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .link-btn:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .link-btn svg {
+            opacity: 0.4;
+            transition: opacity 0.2s;
+        }
+
+        .link-btn:hover svg {
+            opacity: 0.8;
+        }
+
+        #toolbar {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            align-items: center;
+            gap: 6px;
+            padding: 0 12px;
+            z-index: 50;
+            backdrop-filter: blur(16px);
+        }
+
+        .tb-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 15px;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s;
+            flex-shrink: 0;
+        }
+
+        .tb-btn:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+        }
+
+        #urlBar {
+            flex: 1;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 0 12px;
+            color: #d4d4d4;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 300;
+            letter-spacing: 0.3px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #urlBar:focus {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        #frame {
+            position: fixed;
+            top: 50px;
+            left: 0;
+            width: 100%;
+            height: calc(100% - 50px);
+            border: none;
+            display: none;
+        }
+
+        #loader {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 999;
+        }
+
+        .loader-ring {
+            width: 32px;
+            height: 32px;
+            border: 1.5px solid rgba(255, 255, 255, 0.04);
+            border-top-color: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: loaderSpin 0.8s linear infinite;
+        }
+
+        @keyframes loaderSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        #errorPage {
+            display: none;
+            position: fixed;
+            top: 50px;
+            left: 0;
+            width: 100%;
+            height: calc(100% - 50px);
+            background: #000;
+            z-index: 45;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        #errorPage.visible {
+            display: flex;
+        }
+
+        .err-code {
+            font-family: 'Space Mono', monospace;
+            font-size: 72px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.03);
+            letter-spacing: 12px;
+            line-height: 1;
+        }
+
+        .err-title {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 3px;
+            font-weight: 300;
+        }
+
+        .err-desc {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.18);
+            letter-spacing: 1px;
+            font-weight: 300;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        #retryBtn {
+            margin-top: 18px;
+            padding: 10px 30px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.35);
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #retryBtn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        #dock {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 8px 14px;
+            border-radius: 14px;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .dock-btn {
+            cursor: pointer;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.3);
+            transition: all 0.2s;
+        }
+
+        .dock-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .dock-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        #settingsPanel {
+            display: none;
+            position: fixed;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 260px;
+            background: rgba(8, 8, 8, 0.97);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 16px 18px;
+            z-index: 100;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #settingsPanel.open {
+            display: flex;
+        }
+
+        .cfg-label {
+            font-size: 9px;
+            letter-spacing: 3px;
+            color: rgba(255, 255, 255, 0.12);
+            text-transform: uppercase;
+            padding-bottom: 4px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            font-family: 'Space Mono', monospace;
+        }
+
+        .cfg-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            font-weight: 300;
+        }
+
+        .cfg-select {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            color: rgba(255, 255, 255, 0.5);
+            padding: 4px 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            font-weight: 300;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .cfg-select option {
+            background: #0a0a0a;
+            color: #d4d4d4;
+        }
+
+        .toggle-wrap {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .toggle-wrap input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-track {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            transition: all 0.3s;
+        }
+
+        .toggle-track::before {
+            position: absolute;
+            content: '';
+            height: 12px;
+            width: 12px;
+            left: 2px;
+            bottom: 2px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        input:checked + .toggle-track {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        input:checked + .toggle-track::before {
+            transform: translateX(18px);
+            background: #fff;
+        }
+
+        .panic-hint {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.15);
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="bootScreen">
+    <canvas id="blackholeCanvas" width="440" height="440"></canvas>
+    <div class="boot-text" id="bootText"></div>
+    <div class="boot-bar-wrap">
+        <div class="boot-bar" id="bootBar"></div>
+    </div>
+</div>
+
+<canvas id="bgCanvas"></canvas>
+
+<div id="app">
+
+    <div id="homePage">
+        <h1 class="title">KRONOS</h1>
+
+        <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="7" cy="7" r="5"></circle>
+                <line x1="13" y1="13" x2="10.5" y2="10.5"></line>
+            </svg>
+            <input id="searchHome" class="search-field" placeholder="Search the web or enter a URL" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="links">
+            <button class="link-btn" data-url="https://www.youtube.com">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                YouTube
+            </button>
+            <button class="link-btn" data-url="https://twitter.com">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                Twitter
+            </button>
+            <button class="link-btn" data-url="https://discord.com/app">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286z"/></svg>
+                Discord
+            </button>
+        </div>
+    </div>
+
+    <div id="toolbar">
+        <button class="tb-btn" id="btnBack">&#8592;</button>
+        <button class="tb-btn" id="btnFwd">&#8594;</button>
+        <button class="tb-btn" id="btnReload">&#8635;</button>
+        <input id="urlBar" placeholder="Search or enter URL...">
+        <button class="tb-btn" id="btnFullscreen">&#x26F6;</button>
+    </div>
+
+    <div id="loader"><div class="loader-ring"></div></div>
+    <iframe id="frame"></iframe>
+
+    <div id="errorPage">
+        <span class="err-code">ERR</span>
+        <p class="err-title">PAGE UNREACHABLE</p>
+        <p class="err-desc" id="errDetail">The proxy could not establish a connection to the destination.</p>
+        <button id="retryBtn">RETRY</button>
+    </div>
+
+    <div id="dock">
+        <button class="dock-btn" id="dockHome" title="Home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z"/>
+            </svg>
+        </button>
+        <button class="dock-btn" id="dockDiscord" title="Discord" onclick="window.open('https://discord.gg/ENHCdneA9F','_blank')">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:18px;height:18px">
+                <path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.618-1.25.077.077 0 00-.079-.037A19.74 19.74 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.08.08 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.11 13.11 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 01.078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.099.246.198.373.292a.077.077 0 01-.006.127 12.3 12.3 0 01-1.873.892.076.076 0 00-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 00.084.028 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 00-.031-.028zM8.02 15.33c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.946 2.418-2.157 2.418z"/>
+            </svg>
+        </button>
+        <button class="dock-btn" id="dockGames" title="Games" onclick="window.location.href='/games.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px;height:18px">
+                <path d="M6 12h4m-2-2v4m5-1.5h.01M17 11h.01M15.5 3H8.5a7.5 7.5 0 00-2.472 14.584l-.46 2.764A1 1 0 006.554 21.5h.89a1 1 0 00.707-.293l2.142-2.142a7.6 7.6 0 003.414 0l2.142 2.142a1 1 0 00.707.293h.89a1 1 0 00.986-1.152l-.46-2.764A7.5 7.5 0 0015.5 3z"/>
+            </svg>
+        </button>
+        <button class="dock-btn" id="dockSettings" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.573-1.066z"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="settingsPanel">
+        <div class="cfg-label">Appearance</div>
+        <div class="cfg-row">
+            <span>Background FX</span>
+            <label class="toggle-wrap">
+                <input type="checkbox" id="fxToggle" checked>
+                <span class="toggle-track"></span>
+            </label>
+        </div>
+
+        <div class="cfg-label">Tab Cloak</div>
+        <div class="cfg-row">
+            <span>Disguise</span>
+            <select id="cloakSelect" class="cfg-select">
+                <option value="">Off</option>
+                <option value="classroom">Classroom</option>
+                <option value="khan">Khan Academy</option>
+                <option value="docs">Google Docs</option>
+            </select>
+        </div>
+        <div class="cfg-row">
+            <span>Panic Key</span>
+            <span class="panic-hint">Ctrl + Q</span>
+        </div>
+    </div>
+
+</div>
+
+<script src="/src/js/blackhole.js"></script>
+<script type="module" src="/src/js/scipt.js"></script>
+<script src="/src/js/babble.js" defer></script>
+
+</body>
+</html>

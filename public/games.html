@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clever | Log In</title>
+    <link rel="icon" type="image/x-icon" href="https://assets.clever.com/launchpad/c64d85202/favicon.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            color: #d4d4d4;
+            font-family: 'Inter', -apple-system, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .wave-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 35vh;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .wave-canvas {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glow {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-1 {
+            width: 500px;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.015);
+            bottom: -200px;
+            left: 10%;
+            animation: glow-pulse 8s ease-in-out infinite alternate;
+        }
+
+        .glow-2 {
+            width: 400px;
+            height: 400px;
+            background: rgba(255, 255, 255, 0.01);
+            bottom: -150px;
+            right: 15%;
+            animation: glow-pulse 12s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes glow-pulse {
+            0%   { opacity: 0.5; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.15); }
+        }
+
+        .header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 28px 40px 20px;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .header-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            color: #fff;
+            user-select: none;
+        }
+
+        .header-divider {
+            width: 1px;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .header-subtitle {
+            font-size: 11px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.2);
+            font-weight: 300;
+        }
+
+        .header-back {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            padding: 8px 16px;
+            color: rgba(255, 255, 255, 0.3);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 400;
+            letter-spacing: 1px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .header-back:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .header-back svg {
+            width: 14px;
+            height: 14px;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .header-back:hover svg {
+            opacity: 0.9;
+        }
+
+        .games-wrapper {
+            position: relative;
+            z-index: 5;
+            width: 94%;
+            max-width: 1400px;
+            margin: 10px auto 120px;
+        }
+
+        #games {
+            width: 100%;
+            min-height: 75vh;
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(15px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        #games:hover {
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .dock {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            z-index: 50;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 8px 14px;
+            border-radius: 14px;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .dock-btn {
+            cursor: pointer;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.3);
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .dock-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .dock-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .fade-in {
+            opacity: 0;
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        .fade-in-delay {
+            opacity: 0;
+            animation: fadeUp 0.6s ease 0.15s forwards;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<div class="wave-container">
+    <canvas class="wave-canvas" id="waveCanvas"></canvas>
+</div>
+
+<div class="header fade-in">
+    <div class="header-brand">
+        <span class="header-title">KRONOS</span>
+        <div class="header-divider"></div>
+        <span class="header-subtitle">Games</span>
+    </div>
+    <a href="/index.html" class="header-back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        Back
+    </a>
+</div>
+
+<div class="games-wrapper fade-in-delay">
+    <div id="games"></div>
+</div>
+
+<div class="dock">
+    <a class="dock-btn" href="/index.html" title="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z"/>
+        </svg>
+    </a>
+    <button class="dock-btn" title="Discord" onclick="window.open('https://discord.gg/ENHCdneA9F','_blank')">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.618-1.25.077.077 0 00-.079-.037A19.74 19.74 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.08.08 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.11 13.11 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 01.078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.099.246.198.373.292a.077.077 0 01-.006.127 12.3 12.3 0 01-1.873.892.076.076 0 00-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 00.084.028 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 00-.031-.028zM8.02 15.33c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.946 2.418-2.157 2.418z"/>
+        </svg>
+    </button>
+    <button class="dock-btn" title="Games" style="background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.7)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M6 12h4m-2-2v4m5-1.5h.01M17 11h.01M15.5 3H8.5a7.5 7.5 0 00-2.472 14.584l-.46 2.764A1 1 0 006.554 21.5h.89a1 1 0 00.707-.293l2.142-2.142a7.6 7.6 0 003.414 0l2.142 2.142a1 1 0 00.707.293h.89a1 1 0 00.986-1.152l-.46-2.764A7.5 7.5 0 0015.5 3z"/>
+        </svg>
+    </button>
+</div>
+
+<script>
+(function () {
+    var canvas = document.getElementById("waveCanvas");
+    var ctx = canvas.getContext("2d");
+    var w, h;
+
+    function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = canvas.parentElement.clientHeight;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    var waves = [
+        { amplitude: 25, wavelength: 320, speed: 0.015, y: 0.55, alpha: 0.04, phase: 0 },
+        { amplitude: 18, wavelength: 260, speed: 0.02,  y: 0.62, alpha: 0.06, phase: 1 },
+        { amplitude: 30, wavelength: 400, speed: 0.008, y: 0.70, alpha: 0.03, phase: 2.5 },
+        { amplitude: 14, wavelength: 200, speed: 0.025, y: 0.78, alpha: 0.08, phase: 4 },
+        { amplitude: 22, wavelength: 350, speed: 0.012, y: 0.85, alpha: 0.05, phase: 5.5 },
+    ];
+
+    function draw() {
+        ctx.clearRect(0, 0, w, h);
+
+        for (var i = 0; i < waves.length; i++) {
+            var wv = waves[i];
+            wv.phase += wv.speed;
+
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+
+            for (var x = 0; x <= w; x += 3) {
+                var y = h * wv.y + Math.sin((x / wv.wavelength) * Math.PI * 2 + wv.phase) * wv.amplitude;
+                y += Math.sin((x / (wv.wavelength * 0.7)) * Math.PI * 2 + wv.phase * 1.3) * (wv.amplitude * 0.3);
+                ctx.lineTo(x, y);
+            }
+
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(255, 255, 255, " + wv.alpha + ")";
+            ctx.fill();
+        }
+
+        requestAnimationFrame(draw);
+    }
+
+    draw();
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/gh/luminsdk/script@latest/lumin.min.js"></script>
+<script>
+    Lumin.init({
+        container: '#games',
+        theme: 'dark',
+        dynamic: true,
+        grayscale: true
+    });
+</script>
+</body>
+</html>
