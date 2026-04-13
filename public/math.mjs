@@ -155,7 +155,7 @@ async function loadScramjetScript() {
     if (window.$scramjetLoadController) return;
     await new Promise(function (res, rej) {
         var s = document.createElement("script");
-        s.src = "/scram/scramjet.all.js";
+        s.src = "/src/lightweight-proxy.js";
         s.onload = res;
         s.onerror = rej;
         document.head.appendChild(s);
@@ -165,14 +165,7 @@ async function loadScramjetScript() {
 function buildController() {
     var loader = window.$scramjetLoadController();
     return new loader.ScramjetController({
-        files: {
-            wasm: "/scram/scramjet.wasm.wasm",
-            all: "/scram/scramjet.all.js",
-            sync: "/scram/scramjet.sync.js"
-        },
-        siteFlags: {
-            "https://www.google.com/(search|sorry).*": { naiiveRewriter: true }
-        }
+        // Lightweight proxy - no heavy files needed
     });
 }
 
