@@ -1,0 +1,72 @@
+#bootScreen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+#bootScreen.done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+#blackholeCanvas {
+    width: 220px;
+    height: 220px;
+}
+
+.boot-text {
+    margin-top: 32px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #333;
+    text-transform: uppercase;
+    overflow: hidden;
+}
+
+.boot-text span {
+    display: inline-block;
+    opacity: 0;
+    animation: bootFadeIn 0.4s forwards;
+}
+
+.boot-status {
+    margin-top: 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #1a1a1a;
+    min-height: 16px;
+    transition: color 0.3s;
+}
+
+.boot-status.active {
+    color: #444;
+}
+
+.boot-bar-wrap {
+    margin-top: 20px;
+    width: 180px;
+    height: 1px;
+    background: #111;
+    overflow: hidden;
+    border-radius: 1px;
+}
+
+.boot-bar {
+    height: 100%;
+    width: 0%;
+    background: #fff;
+    transition: width 0.3s ease;
+}
+
+@keyframes bootFadeIn {
+    to { opacity: 1; }
+}
