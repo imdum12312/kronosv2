@@ -1,4 +1,5 @@
 import { getProxied } from "/math.mjs";
+import { initPerformance, RequestQueue } from "/src/js/performance.js";
 
 var frame = document.getElementById("frame");
 var loader = document.getElementById("loader");
@@ -298,3 +299,6 @@ if (initPath.indexOf("/search/") === 0) {
     var decoded = deobfuscate(initPath.slice(8));
     if (decoded) load(decoded);
 }
+
+// Initialize performance optimizations
+initPerformance();

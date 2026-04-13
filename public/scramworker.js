@@ -1,69 +1,82 @@
-// Lightweight service worker proxy handler
-const configReady = true;
+importScripts("/scram/scramjet.all.js");
 
-function decodeProxyUrl(encoded) {
-    try {
-        return atob(encoded);
-    } catch (e) {
-        try {
-            return decodeURIComponent(atob(encoded));
-        } catch (e2) {
-            return null;
-        }
-    }
+const { ScramjetServiceWorker } = $scramjetLoadWorker();
+const sw = new ScramjetServiceWorker();
+
+let configReady = false;
+const configWaiters = [];
+let cacheEnabled = false;
+const CACHE_NAME = 'kronos-v9';
+const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+function resolveConfig() {
+    if (configReady) return;
+    configReady = true;
+    configWaiters.splice(0).forEach(r => r());
 }
+
+function waitForConfig() {
+    if (configReady) return Promise.resolve();
+    return new Promise(resolve => configWaiters.push(resolve));
+}
+
+self.addEventListener("message", async event => {
+    if (event.data?.type === "ENABLE_CACHING") {
+        cacheEnabled = true;
+        return;
+    }
+
+    if (event.data?.scramjet$type !== "loadConfig") return;
+
+    try {
+        sw.config = null;
+        await sw.loadConfig();
+    } catch (err) {
+        console.error("[SW] loadConfig() failed:", err);
+    }
+
+    resolveConfig();
+});
 
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("activate", event => {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil((async () => {
+        await self.clients.claim();
+        // Clean old caches
+        const cacheNames = await caches.keys();
+        await Promise.all(
+            cacheNames.map(name => {
+                if (name !== CACHE_NAME) {
+                    return caches.delete(name);
+                }
+            })
+        );
+    })());
 });
 
 self.addEventListener("fetch", event => {
-    const url = event.request.url;
+    let shouldHandle = false;
+    if (configReady && sw.config) {
+        try {
+            shouldHandle = sw.route(event);
+        } catch (e) {
+            shouldHandle = event.request.url.includes("/scramjet/");
+        }
+    } else {
+        shouldHandle = event.request.url.includes("/scramjet/");
+    }
 
-    // Only handle /scramjet/ URLs
-    if (!url.includes("/scramjet/")) return;
+    if (!shouldHandle) return;
 
     event.respondWith((async () => {
-        try {
-            // Extract and decode the target URL
-            const match = url.match(/\/scramjet\/([^/?#]+)/);
-            if (!match) {
-                return new Response("Invalid proxy URL", { status: 400 });
-            }
-
-            const targetUrl = decodeProxyUrl(match[1]);
-            if (!targetUrl) {
-                return new Response("Failed to decode URL", { status: 400 });
-            }
-
-            // Fetch the target URL
-            const response = await fetch(targetUrl, {
-                method: event.request.method,
-                headers: event.request.headers,
-                body: event.request.body,
-                credentials: 'omit' // Don't send credentials by default
-            });
-
-            // Clone response to modify headers if needed
-            const cloned = response.clone();
-            const headers = new Headers(cloned.headers);
-
-            // Add CORS headers to allow iframe access
-            headers.set('Access-Control-Allow-Origin', '*');
-            headers.set('Access-Control-Allow-Methods', '*');
-            headers.set('Access-Control-Allow-Headers', '*');
-            headers.set('X-Content-Type-Options', 'nosniff');
-
-            return new Response(cloned.body, {
-                status: cloned.status,
-                statusText: cloned.statusText,
-                headers: headers
-            });
-        } catch (err) {
-            console.error("[SW] proxy error:", err);
-            return new Response("Proxy error: " + err.message, { status: 500 });
-        }
-    })());
+        await Promise.race([
+            waitForConfig(),
+            new Promise(r => setTimeout(r, 10000))
+        ]);
+        return sw.fetch(event);
+    })().catch(err => {
+        console.error("[SW] proxy error:", err);
+        return new Response("Proxy error: " + err.message, { status: 500 });
+    }));
 });

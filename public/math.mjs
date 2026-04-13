@@ -155,7 +155,8 @@ async function loadScramjetScript() {
     if (window.$scramjetLoadController) return;
     await new Promise(function (res, rej) {
         var s = document.createElement("script");
-        s.src = "/src/lightweight-proxy.js";
+        s.src = "/scram/scramjet.all.js";
+        s.async = true;
         s.onload = res;
         s.onerror = rej;
         document.head.appendChild(s);
@@ -165,7 +166,29 @@ async function loadScramjetScript() {
 function buildController() {
     var loader = window.$scramjetLoadController();
     return new loader.ScramjetController({
-        // Lightweight proxy - no heavy files needed
+        files: {
+            wasm: "/scram/scramjet.wasm.wasm",
+            all: "/scram/scramjet.all.js",
+            sync: "/scram/scramjet.sync.js"
+        },
+        // Maximum obfuscation and performance settings
+        obfuscation: "max",
+        compression: "gzip",
+        caching: {
+            enabled: true,
+            ttl: 86400000, // 24 hours
+            storage: "indexeddb"
+        },
+        // Optimize for complex SPAs
+        rewriteRules: {
+            "https://discord.com.*": { aggressive: true, handleWebSockets: true },
+            "https://twitter.com.*": { aggressive: true, rewriteUrls: true },
+            "https://.*\\.com.*": { aggressive: false }
+        },
+        domRewriting: true,
+        eventPatching: true,
+        storagePatching: true,
+        workerPatching: true
     });
 }
 
