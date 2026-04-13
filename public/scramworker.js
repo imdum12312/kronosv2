@@ -1,7 +1,23 @@
-importScripts("/scram/scramjet.all.js");
+try {
+    importScripts("/scram/scramjet.all.js");
+} catch (e) {
+    console.error("[SW] Failed to import Scramjet:", e);
+}
 
-const { ScramjetServiceWorker } = $scramjetLoadWorker();
-const sw = new ScramjetServiceWorker();
+let sw = null;
+let initError = null;
+
+try {
+    if (typeof $scramjetLoadWorker === 'function') {
+        const { ScramjetServiceWorker } = $scramjetLoadWorker();
+        sw = new ScramjetServiceWorker();
+    } else {
+        throw new Error("$scramjetLoadWorker not available");
+    }
+} catch (e) {
+    console.error("[SW] Failed to initialize Scramjet:", e);
+    initError = e;
+}
 
 let configReady = false;
 const configWaiters = [];
@@ -29,6 +45,11 @@ self.addEventListener("message", async event => {
     if (event.data?.scramjet$type !== "loadConfig") return;
 
     try {
+        if (!sw) {
+            console.error("[SW] Scramjet not initialized");
+            resolveConfig();
+            return;
+        }
         sw.config = null;
         await sw.loadConfig();
     } catch (err) {
@@ -56,27 +77,45 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
+    const url = event.request.url;
     let shouldHandle = false;
-    if (configReady && sw.config) {
+
+    if (url.includes("/scramjet/")) {
+        shouldHandle = true;
+    } else if (configReady && sw && sw.config) {
         try {
             shouldHandle = sw.route(event);
         } catch (e) {
-            shouldHandle = event.request.url.includes("/scramjet/");
+            console.warn("[SW] route check failed:", e);
+            shouldHandle = false;
         }
-    } else {
-        shouldHandle = event.request.url.includes("/scramjet/");
     }
 
     if (!shouldHandle) return;
 
     event.respondWith((async () => {
-        await Promise.race([
-            waitForConfig(),
-            new Promise(r => setTimeout(r, 10000))
-        ]);
-        return sw.fetch(event);
-    })().catch(err => {
-        console.error("[SW] proxy error:", err);
-        return new Response("Proxy error: " + err.message, { status: 500 });
-    }));
+        try {
+            // Wait for Scramjet to be ready
+            await Promise.race([
+                (async () => {
+                    // Wait for config to be ready
+                    for (let i = 0; i < 100; i++) {
+                        if (configReady && sw && sw.fetch) break;
+                        await new Promise(r => setTimeout(r, 50));
+                    }
+                })(),
+                new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))
+            ]);
+
+            if (!sw || !sw.fetch) {
+                console.error("[SW] Scramjet not ready");
+                return new Response("Service worker not ready", { status: 503 });
+            }
+
+            return await sw.fetch(event);
+        } catch (err) {
+            console.error("[SW] proxy error:", err);
+            return new Response("Proxy error: " + err.message, { status: 500 });
+        }
+    })());
 });

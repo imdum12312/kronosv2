@@ -171,24 +171,13 @@ function buildController() {
             all: "/scram/scramjet.all.js",
             sync: "/scram/scramjet.sync.js"
         },
-        // Maximum obfuscation and performance settings
-        obfuscation: "max",
-        compression: "gzip",
-        caching: {
-            enabled: true,
-            ttl: 86400000, // 24 hours
-            storage: "indexeddb"
-        },
-        // Optimize for complex SPAs
-        rewriteRules: {
+        // Site-specific configuration for aggressive rewriting
+        siteFlags: {
             "https://discord.com.*": { aggressive: true, handleWebSockets: true },
-            "https://twitter.com.*": { aggressive: true, rewriteUrls: true },
-            "https://.*\\.com.*": { aggressive: false }
-        },
-        domRewriting: true,
-        eventPatching: true,
-        storagePatching: true,
-        workerPatching: true
+            "https://www.twitter.com.*": { aggressive: true },
+            "https://twitter.com.*": { aggressive: true },
+            "https://www.youtube.com.*": { rewriteUrls: true }
+        }
     });
 }
 
@@ -197,6 +186,14 @@ async function initScramjet() {
     try {
         await sc.init();
         window.__scramjet = sc;
+
+        // Notify service worker that config is ready
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({
+                scramjet$type: "loadConfig"
+            });
+        }
+
         console.log("[KRONOS] Scramjet ready.");
         return;
     } catch (e) {
@@ -212,28 +209,47 @@ async function initScramjet() {
     });
 
     sc = buildController();
-    await sc.init();
-    window.__scramjet = sc;
-    console.log("[KRONOS] Scramjet ready (after IDB reset).");
+    try {
+        await sc.init();
+        window.__scramjet = sc;
+
+        // Notify service worker that config is ready
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({
+                scramjet$type: "loadConfig"
+            });
+        }
+
+        console.log("[KRONOS] Scramjet ready (after IDB reset).");
+    } catch (e) {
+        console.error("[KRONOS] Scramjet init failed permanently:", e);
+        throw e;
+    }
 }
 
 if (window.self === window.top) {
     (async function () {
         try {
+            console.log("[KRONOS] Loading Scramjet script...");
             await loadScramjetScript();
+            console.log("[KRONOS] Scramjet script loaded, initializing...");
+
             if ("locks" in navigator) {
                 await navigator.locks.request("kronos-scramjet", initScramjet);
             } else {
                 await initScramjet();
             }
+
+            console.log("[KRONOS] Scramjet initialization complete");
         } catch (e) {
             console.error("[KRONOS] Scramjet init failed:", e);
+            localStorage.setItem("sw-reset", "true");
         }
     })();
 }
 
 function waitFor(fn, ms) {
-    if (!ms) ms = 15000;
+    if (!ms) ms = 30000; // Increased timeout for WASM loading
     return new Promise(function (resolve, reject) {
         if (fn()) return resolve();
         var deadline = setTimeout(function () {
